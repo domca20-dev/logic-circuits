@@ -2,7 +2,67 @@
     position: relative;
     width: 100%;
     height: 100%;
-    background-image: linear-gradient(rgba(0, 0, 0, 0.25) 1px, transparent 1px), 
+    background-image: linear-gradient(rgba(0, 0, 0, 0.25) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px);
     background-size: 25px 25px;
+}
+
+/* Logic Gate Component Styles - Similar to logic.ly */
+.logic-gate {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    cursor: grab;
+    user-select: none;
+}
+
+.logic-gate:active {
+    cursor: grabbing;
+}
+
+.logic-gate .input-connectors {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    height: 100%;
+    position: absolute;
+    left: -8px;
+    top: 0;
+}
+
+.logic-gate .connector {
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border: 2px solid #4a4a4a;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.logic-gate .connector:hover {
+    background: #e8f4fc;
+    border-color: #2196F3;
+}
+
+.logic-gate .gate-body {
+    width: 100px;
+    height: 80px;
+    background: linear-gradient(180deg, #ffffff 0%, #f5f5f5 100%);
+    border: 2px solid #4a4a4a;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+}
+
+.logic-gate .gate-label {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    text-transform: uppercase;
+    letter-spacing: 1px;
 }
