@@ -1,4 +1,4 @@
-export class Camera {
+class Camera {
     constructor(scene, world, x, y) {
         this.scene = scene;
         this.world = world;
