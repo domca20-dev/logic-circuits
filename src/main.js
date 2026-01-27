@@ -12,15 +12,15 @@ hiButton.innerHTML = `${counter}`;
 // Array to store all spawned objects
 const spawnedObjects = [];
 
-// Available colors for color cycling
+// Available colors for color cycling (background gradient, border color)
 const colors = [
-    "linear-gradient(180deg, #ffffff 0%, #f5f5f5 100%)",
-    "linear-gradient(180deg, #ffcccc 0%, #ff9999 100%)",
-    "linear-gradient(180deg, #ccffcc 0%, #99ff99 100%)",
-    "linear-gradient(180deg, #ccccff 0%, #9999ff 100%)",
-    "linear-gradient(180deg, #ffffcc 0%, #ffff99 100%)",
-    "linear-gradient(180deg, #ffccff 0%, #ff99ff 100%)",
-    "linear-gradient(180deg, #ccffff 0%, #99ffff 100%)"
+    { bg: "linear-gradient(180deg, #ffffff 0%, #f5f5f5 100%)", border: "#4a4a4a" },
+    { bg: "linear-gradient(180deg, #ffcccc 0%, #ff9999 100%)", border: "#cc0000" },
+    { bg: "linear-gradient(180deg, #ccffcc 0%, #99ff99 100%)", border: "#00cc00" },
+    { bg: "linear-gradient(180deg, #ccccff 0%, #9999ff 100%)", border: "#0000cc" },
+    { bg: "linear-gradient(180deg, #ffffcc 0%, #ffff99 100%)", border: "#cccc00" },
+    { bg: "linear-gradient(180deg, #ffccff 0%, #ff99ff 100%)", border: "#cc00cc" },
+    { bg: "linear-gradient(180deg, #ccffff 0%, #99ffff 100%)", border: "#00cccc" }
 ];
 let currentColorIndex = 0;
 
@@ -115,13 +115,21 @@ spawnButton.addEventListener("click", () => {
 // Color change button click handler
 colorButton.addEventListener("click", () => {
     currentColorIndex = (currentColorIndex + 1) % colors.length;
-    const newColor = colors[currentColorIndex];
+    const colorScheme = colors[currentColorIndex];
 
     spawnedObjects.forEach(gate => {
+        // Change rectangle background and border
         const gateBody = gate.querySelector(".gate-body");
         if (gateBody) {
-            gateBody.style.background = newColor;
+            gateBody.style.background = colorScheme.bg;
+            gateBody.style.borderColor = colorScheme.border;
         }
+
+        // Change circle borders
+        const connectors = gate.querySelectorAll(".connector");
+        connectors.forEach(connector => {
+            connector.style.borderColor = colorScheme.border;
+        });
     });
 });
 
