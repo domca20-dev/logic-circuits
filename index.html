@@ -10,8 +10,10 @@
   <body>
     <div style="border: solid 1px;">Header</div>
     <div style="display: flex; flex-direction: row; height: 95vh;">
-      <div style="border: solid 1px; flex-grow: 1;">
+      <div style="border: solid 1px; flex-grow: 1; padding: 10px; display: flex; flex-direction: column; gap: 10px;">
         <button id="hiButton">Say Hi!</button>
+        <button id="spawnButton" style="padding: 10px; cursor: pointer;">Spawn Object</button>
+        <button id="colorButton" style="padding: 10px; cursor: pointer;">Change Colors</button>
       </div>
       <div id="scene" style="position: relative; border: solid 1px; flex-grow: 9; overflow: hidden;">
         <div id="world"></div>

@@ -1,91 +1,137 @@
 const hiButton = document.getElementById("hiButton");
+const spawnButton = document.getElementById("spawnButton");
+const colorButton = document.getElementById("colorButton");
 const scene = document.getElementById("scene");
 const world = document.getElementById("world");
 
 const camera = new Camera(scene, world, 0, 0);
 
 let counter = 0;
-
 hiButton.innerHTML = `${counter}`;
 
-// Create the logic gate component (testDiv)
-const testDiv = document.createElement("div");
-testDiv.className = "logic-gate";
-testDiv.style.left = "200px";
-testDiv.style.top = "200px";
+// Array to store all spawned objects
+const spawnedObjects = [];
 
-// Create input connectors container (circles on the left)
-const inputConnectors = document.createElement("div");
-inputConnectors.className = "input-connectors";
+// Available colors for color cycling
+const colors = [
+    "linear-gradient(180deg, #ffffff 0%, #f5f5f5 100%)",
+    "linear-gradient(180deg, #ffcccc 0%, #ff9999 100%)",
+    "linear-gradient(180deg, #ccffcc 0%, #99ff99 100%)",
+    "linear-gradient(180deg, #ccccff 0%, #9999ff 100%)",
+    "linear-gradient(180deg, #ffffcc 0%, #ffff99 100%)",
+    "linear-gradient(180deg, #ffccff 0%, #ff99ff 100%)",
+    "linear-gradient(180deg, #ccffff 0%, #99ffff 100%)"
+];
+let currentColorIndex = 0;
 
-// Create two input circles
-const inputCircle1 = document.createElement("div");
-inputCircle1.className = "connector";
-
-const inputCircle2 = document.createElement("div");
-inputCircle2.className = "connector";
-
-inputConnectors.appendChild(inputCircle1);
-inputConnectors.appendChild(inputCircle2);
-
-// Create the gate body (rectangle)
-const gateBody = document.createElement("div");
-gateBody.className = "gate-body";
-
-// Add label to the gate
-const gateLabel = document.createElement("span");
-gateLabel.className = "gate-label";
-gateLabel.textContent = "AND";
-gateBody.appendChild(gateLabel);
-
-// Assemble the component
-testDiv.appendChild(inputConnectors);
-testDiv.appendChild(gateBody);
-
-world.appendChild(testDiv);
-
-// Drag functionality for the logic gate
-let isDraggingGate = false;
+// Drag state
+let currentDraggingGate = null;
 let dragStartPos = { x: 0, y: 0 };
 let gateStartPos = { x: 0, y: 0 };
 
-testDiv.addEventListener("mousedown", (e) => {
-    if (e.button === 0) { // Left click for dragging gate
-        isDraggingGate = true;
-        dragStartPos = { x: e.clientX, y: e.clientY };
-        gateStartPos = {
-            x: parseFloat(testDiv.style.left) || 0,
-            y: parseFloat(testDiv.style.top) || 0
-        };
-        testDiv.style.cursor = "grabbing";
-        e.stopPropagation(); // Prevent camera from moving
-    }
-});
+// Function to create a new logic gate
+function createLogicGate(x, y) {
+    const gate = document.createElement("div");
+    gate.className = "logic-gate";
+    gate.style.left = `${x}px`;
+    gate.style.top = `${y}px`;
 
+    // Create input connectors container (circles on the left)
+    const inputConnectors = document.createElement("div");
+    inputConnectors.className = "input-connectors";
+
+    // Create two input circles
+    const inputCircle1 = document.createElement("div");
+    inputCircle1.className = "connector";
+
+    const inputCircle2 = document.createElement("div");
+    inputCircle2.className = "connector";
+
+    inputConnectors.appendChild(inputCircle1);
+    inputConnectors.appendChild(inputCircle2);
+
+    // Create the gate body (rectangle)
+    const gateBody = document.createElement("div");
+    gateBody.className = "gate-body";
+
+    // Add label to the gate
+    const gateLabel = document.createElement("span");
+    gateLabel.className = "gate-label";
+    gateLabel.textContent = "AND";
+    gateBody.appendChild(gateLabel);
+
+    // Assemble the component
+    gate.appendChild(inputConnectors);
+    gate.appendChild(gateBody);
+
+    // Add drag functionality
+    gate.addEventListener("mousedown", (e) => {
+        if (e.button === 0) {
+            currentDraggingGate = gate;
+            dragStartPos = { x: e.clientX, y: e.clientY };
+            gateStartPos = {
+                x: parseFloat(gate.style.left) || 0,
+                y: parseFloat(gate.style.top) || 0
+            };
+            gate.style.cursor = "grabbing";
+            e.stopPropagation();
+        }
+    });
+
+    world.appendChild(gate);
+    spawnedObjects.push(gate);
+
+    return gate;
+}
+
+// Global mouse move handler for dragging
 window.addEventListener("mousemove", (e) => {
-    if (!isDraggingGate) return;
+    if (!currentDraggingGate) return;
 
     const deltaX = e.clientX - dragStartPos.x;
     const deltaY = e.clientY - dragStartPos.y;
 
-    testDiv.style.left = `${gateStartPos.x + deltaX}px`;
-    testDiv.style.top = `${gateStartPos.y + deltaY}px`;
+    currentDraggingGate.style.left = `${gateStartPos.x + deltaX}px`;
+    currentDraggingGate.style.top = `${gateStartPos.y + deltaY}px`;
 });
 
+// Global mouse up handler
 window.addEventListener("mouseup", (e) => {
-    if (e.button === 0 && isDraggingGate) {
-        isDraggingGate = false;
-        testDiv.style.cursor = "grab";
+    if (e.button === 0 && currentDraggingGate) {
+        currentDraggingGate.style.cursor = "grab";
+        currentDraggingGate = null;
     }
 });
 
+// Spawn button click handler
+spawnButton.addEventListener("click", () => {
+    // Random position within visible area
+    const x = 100 + Math.random() * 300;
+    const y = 100 + Math.random() * 300;
+    createLogicGate(x, y);
+    spawnButton.textContent = `Spawn Object (${spawnedObjects.length})`;
+});
+
+// Color change button click handler
+colorButton.addEventListener("click", () => {
+    currentColorIndex = (currentColorIndex + 1) % colors.length;
+    const newColor = colors[currentColorIndex];
+
+    spawnedObjects.forEach(gate => {
+        const gateBody = gate.querySelector(".gate-body");
+        if (gateBody) {
+            gateBody.style.background = newColor;
+        }
+    });
+});
+
+// Hi button counter
 hiButton.addEventListener("click", (e) => {
     ++counter;
     hiButton.innerHTML = `${counter}`;
-    if(counter === "1"){
+    if (counter === 1) {
         hiButton.style.background = "red";
     } else {
         hiButton.style.background = "green";
     }
-
 });
