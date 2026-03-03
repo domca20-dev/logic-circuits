@@ -1,91 +1,159 @@
-const hiButton = document.getElementById("hiButton");
-const scene = document.getElementById("scene");
-const world = document.getElementById("world");
+const controlPanel = document.getElementById("controlPanel");
+const viewport = document.getElementById("viewport");
 
-const camera = new Camera(scene, world, 0, 0);
+// --- Control panel: input controls ---
+const velocityControl = new Control(controlPanel, "Počáteční rychlost (m/s):", "number", 20);
+const angleControl = new Control(controlPanel, "Úhel (°):", "number", 45);
+const gravityControl = new Control(controlPanel, "Gravitace (m/s²):", "number", -9.81);
+const dtControl = new Control(controlPanel, "Časový krok dt (s):", "number", 0.02);
 
-let counter = 0;
+// --- Start / Stop / Reset button ---
+let simulationRunning = false;
+let animationId = null;
+let ball = null;
+let trail = [];
 
-hiButton.innerHTML = `${counter}`;
-
-// Create the logic gate component (testDiv)
-const testDiv = document.createElement("div");
-testDiv.className = "logic-gate";
-testDiv.style.left = "200px";
-testDiv.style.top = "200px";
-
-// Create input connectors container (circles on the left)
-const inputConnectors = document.createElement("div");
-inputConnectors.className = "input-connectors";
-
-// Create two input circles
-const inputCircle1 = document.createElement("div");
-inputCircle1.className = "connector";
-
-const inputCircle2 = document.createElement("div");
-inputCircle2.className = "connector";
-
-inputConnectors.appendChild(inputCircle1);
-inputConnectors.appendChild(inputCircle2);
-
-// Create the gate body (rectangle)
-const gateBody = document.createElement("div");
-gateBody.className = "gate-body";
-
-// Add label to the gate
-const gateLabel = document.createElement("span");
-gateLabel.className = "gate-label";
-gateLabel.textContent = "AND";
-gateBody.appendChild(gateLabel);
-
-// Assemble the component
-testDiv.appendChild(inputConnectors);
-testDiv.appendChild(gateBody);
-
-world.appendChild(testDiv);
-
-// Drag functionality for the logic gate
-let isDraggingGate = false;
-let dragStartPos = { x: 0, y: 0 };
-let gateStartPos = { x: 0, y: 0 };
-
-testDiv.addEventListener("mousedown", (e) => {
-    if (e.button === 0) { // Left click for dragging gate
-        isDraggingGate = true;
-        dragStartPos = { x: e.clientX, y: e.clientY };
-        gateStartPos = {
-            x: parseFloat(testDiv.style.left) || 0,
-            y: parseFloat(testDiv.style.top) || 0
-        };
-        testDiv.style.cursor = "grabbing";
-        e.stopPropagation(); // Prevent camera from moving
-    }
-});
-
-window.addEventListener("mousemove", (e) => {
-    if (!isDraggingGate) return;
-
-    const deltaX = e.clientX - dragStartPos.x;
-    const deltaY = e.clientY - dragStartPos.y;
-
-    testDiv.style.left = `${gateStartPos.x + deltaX}px`;
-    testDiv.style.top = `${gateStartPos.y + deltaY}px`;
-});
-
-window.addEventListener("mouseup", (e) => {
-    if (e.button === 0 && isDraggingGate) {
-        isDraggingGate = false;
-        testDiv.style.cursor = "grab";
-    }
-});
-
-hiButton.addEventListener("click", (e) => {
-    ++counter;
-    hiButton.innerHTML = `${counter}`;
-    if(counter === "1"){
-        hiButton.style.background = "red";
+const startButton = new Control(controlPanel, "Start", "button", null, () => {
+    if (!simulationRunning) {
+        startSimulation();
     } else {
-        hiButton.style.background = "green";
+        stopAndResetSimulation();
+    }
+});
+
+// --- Info display ---
+const infoDiv = document.createElement("div");
+infoDiv.className = "info-display";
+infoDiv.innerHTML = "t = 0.00 s<br>x = 0.00 m<br>y = 0.00 m<br>vx = 0.00 m/s<br>vy = 0.00 m/s";
+controlPanel.appendChild(infoDiv);
+
+let simulationTime = 0;
+
+function startSimulation() {
+    const v0 = velocityControl.getValue();
+    const angleDeg = angleControl.getValue();
+    const angleRad = angleDeg * Math.PI / 180;
+    const vx0 = v0 * Math.cos(angleRad);
+    const vy0 = v0 * Math.sin(angleRad);
+
+    // Clear previous trail
+    clearTrail();
+
+    // Create or reset ball at origin (bottom-left of viewport)
+    if (ball) {
+        ball.reset(0, 0, vx0, vy0);
+    } else {
+        ball = new Ball(viewport, 0, 0, vx0, vy0);
     }
 
-});
+    simulationTime = 0;
+    simulationRunning = true;
+    startButton.setLabel("Stop / Reset");
+
+    // Disable inputs during simulation
+    velocityControl.setEnabled(false);
+    angleControl.setEnabled(false);
+    gravityControl.setEnabled(false);
+    dtControl.setEnabled(false);
+
+    updateInfo();
+    simulate();
+}
+
+function stopAndResetSimulation() {
+    simulationRunning = false;
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+
+    if (ball) {
+        ball.reset(0, 0, 0, 0);
+    }
+
+    clearTrail();
+    simulationTime = 0;
+    startButton.setLabel("Start");
+
+    // Re-enable inputs
+    velocityControl.setEnabled(true);
+    angleControl.setEnabled(true);
+    gravityControl.setEnabled(true);
+    dtControl.setEnabled(true);
+
+    updateInfo();
+}
+
+function simulate() {
+    if (!simulationRunning) return;
+
+    const dt = dtControl.getValue();
+    const g = gravityControl.getValue();
+
+    // Add trail dot at current position
+    addTrailDot(ball.x, ball.y);
+
+    // Euler's method step
+    ball.update(dt, g);
+    simulationTime += dt;
+
+    updateInfo();
+
+    // Stop if ball hits the ground (y < 0) after it has been launched
+    if (ball.y < 0 && simulationTime > dt) {
+        ball.y = 0;
+        ball.updateElement();
+        simulationRunning = false;
+        startButton.setLabel("Reset");
+
+        // Re-define button behavior for reset
+        startButton.button.onclick = () => {
+            stopAndResetSimulation();
+            // Restore original behavior
+            startButton.button.onclick = () => {
+                if (!simulationRunning) {
+                    startSimulation();
+                } else {
+                    stopAndResetSimulation();
+                }
+            };
+        };
+
+        velocityControl.setEnabled(true);
+        angleControl.setEnabled(true);
+        gravityControl.setEnabled(true);
+        dtControl.setEnabled(true);
+        return;
+    }
+
+    animationId = requestAnimationFrame(simulate);
+}
+
+function updateInfo() {
+    if (ball) {
+        infoDiv.innerHTML =
+            `t = ${simulationTime.toFixed(2)} s<br>` +
+            `x = ${ball.x.toFixed(2)} m<br>` +
+            `y = ${ball.y.toFixed(2)} m<br>` +
+            `vx = ${ball.vx.toFixed(2)} m/s<br>` +
+            `vy = ${ball.vy.toFixed(2)} m/s`;
+    }
+}
+
+function addTrailDot(x, y) {
+    const dot = document.createElement("div");
+    dot.className = "trail-dot";
+    const ppm = ball.pixelsPerMeter;
+    dot.style.transform = `translate(${x * ppm}px, ${-y * ppm}px)`;
+    viewport.appendChild(dot);
+    trail.push(dot);
+}
+
+function clearTrail() {
+    trail.forEach(dot => {
+        if (dot.parentNode) {
+            dot.parentNode.removeChild(dot);
+        }
+    });
+    trail = [];
+}
